@@ -74,7 +74,8 @@ public sealed class DeckSelectScreen : Screen
 
     public override void Draw(Gx d)
     {
-        Backdrop.Paint(d, 0.85f);
+        if (d.IsFancy) d.Fancy.Backdrop();
+        else Backdrop.Paint(d, 0.85f);
         d.TextC("CHOOSE YOUR DECKS", new Rectangle(0, 24, App.VW, 40), Gx.Gold, 4, shadow: true);
         d.Text("YOUR DECK", new Vector2(60, 88), Gx.Ink, 2);
         d.Text("OPPONENT", new Vector2(App.VW - 540, 88), Gx.Ink, 2);
@@ -93,7 +94,8 @@ public sealed class DeckSelectScreen : Screen
         // Detail panel
         var sel = _mine[_selMine].Deck;
         var panel = new Rectangle(580, 100, 440, 640);
-        d.Panel(panel, Gx.PanelFill, new Color(120, 100, 200), 6);
+        if (d.IsFancy) d.Fancy.Panel(panel, FancyVisual.Brass);
+        else d.Panel(panel, Gx.PanelFill, new Color(120, 100, 200), 6);
         d.TextC(sel.Name, new Rectangle(panel.X, panel.Y + 8, panel.Width, 30), Gx.Ink, 3, shadow: true);
         if (sel.Faction is not null && Enum.TryParse<Faction>(sel.Faction, out var f))
             CardArt.Glyph(d, f, new Vector2(panel.Center.X, panel.Y + 80), 70, Gx.FactionColor(f));
@@ -119,7 +121,8 @@ public sealed class DeckSelectScreen : Screen
     {
         Faction? f = deck.Faction is not null && Enum.TryParse<Faction>(deck.Faction, out var ff) ? ff : null;
         var col = f is { } fv ? Gx.FactionColor(fv) : new Color(150, 150, 190);
-        d.Panel(r, selected ? col * 0.45f : new Color(20, 20, 34, 220), selected ? Color.White : col * 0.7f, 4);
+        if (d.IsFancy) d.Fancy.Chip(r, col, selected);
+        else d.Panel(r, selected ? col * 0.45f : new Color(20, 20, 34, 220), selected ? Color.White : col * 0.7f, 4);
         if (f is { } fx) CardArt.Glyph(d, fx, new Vector2(r.X + 24, r.Center.Y), 28, col);
         d.Text(d.Font.Truncate(deck.Name, r.Width - 150, 2), new Vector2(r.X + 50, r.Center.Y - 7), Gx.Ink, 2);
         if (tag.Length > 0) d.Text(tag, new Vector2(r.Right - 76, r.Center.Y - 4), Gx.Dim, 1);

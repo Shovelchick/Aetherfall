@@ -1,6 +1,6 @@
 # Aetherfall
 
-Version 0.0.1. An original collectible card game for two players, built with MonoGame (DesktopGL), .NET 11 and C# 15.
+Version 0.0.2. An original collectible card game for two players, built with MonoGame (DesktopGL), .NET 11 and C# 15.
 Play against a heuristic AI, build 40-card decks from a 250-card launch set, and watch AI-vs-AI matches.
 
 ## Setting
@@ -60,6 +60,6 @@ The suite covers core rules and every keyword, validation of the card set (250 u
 
 ## Known limitations
 
-- Art is procedural placeholder art; there is no sound.
+- Fancy mode uses shared card illustrations and includes music and sound effects. Press F10 to switch to silent Procedural mode.
 - The AI is greedy with no lookahead; deck balance is rough (Cinderborn is currently weakest).
 - The built-in pixel font is ASCII-only.

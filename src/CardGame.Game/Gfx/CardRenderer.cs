@@ -23,6 +23,15 @@ public static class CardRenderer
 
     public static void Back(Gx d, Rectangle r)
     {
+        if (d.IsFancy)
+        {
+            d.Fancy.Panel(r, FancyVisual.Brass, new Color(23, 35, 49));
+            var center = r.Center.ToVector2();
+            d.RingAt(center, r.Width * 0.3f, FancyVisual.Brass);
+            d.Dia(center, r.Width * 0.4f, 0, FancyVisual.Teal);
+            return;
+        }
+
         d.Panel(r, new Color(30, 24, 52), new Color(130, 110, 190), 4);
         d.Border(new Rectangle(r.X + 5, r.Y + 5, r.Width - 10, r.Height - 10), 1, new Color(90, 76, 140));
         d.GlowAt(new Vector2(r.Center.X, r.Center.Y), r.Width * 0.45f, new Color(130, 110, 190, 120));
@@ -51,8 +60,13 @@ public static class CardRenderer
     public static void Full(Gx d, CardDef def, Rectangle r, Card? card = null, GameEngine? g = null)
     {
         var fc = Gx.FactionColor(def.Faction);
-        d.Panel(r, Gx.FactionDark(def.Faction), fc, 6);
-        d.Border(new Rectangle(r.X + 3, r.Y + 3, r.Width - 6, r.Height - 6), 1, fc * 0.5f);
+        if (d.IsFancy)
+            d.Fancy.Panel(r, fc, Color.Lerp(FancyVisual.Surface, fc, 0.14f));
+        else
+        {
+            d.Panel(r, Gx.FactionDark(def.Faction), fc, 6);
+            d.Border(new Rectangle(r.X + 3, r.Y + 3, r.Width - 6, r.Height - 6), 1, fc * 0.5f);
+        }
         // Header
         var head = new Rectangle(r.X + 8, r.Y + 8, r.Width - 16, 34);
         d.Panel(head, new Color(0, 0, 0, 110), null, 3);
@@ -115,8 +129,17 @@ public static class CardRenderer
         if ((flags & (CardFlags.Selected | CardFlags.Target | CardFlags.Attacking | CardFlags.Blocker)) != 0)
             d.GlowAt(new Vector2(r.Center.X, r.Center.Y), MathF.Max(r.Width, r.Height) * 0.75f, border * 0.5f);
 
-        d.Panel(r, fill, border, 4);
-        d.Border(new Rectangle(r.X + 1, r.Y + 1, r.Width - 2, r.Height - 2), (flags & (CardFlags.Selected | CardFlags.Target | CardFlags.Attacking | CardFlags.Blocker)) != 0 ? 2 : 1, border);
+        if (d.IsFancy)
+        {
+            bool hover = (flags & CardFlags.Hover) != 0;
+            if (hover) border = Color.Lerp(border, Gx.Ink, 0.44f);
+            d.Fancy.Panel(r, border, Color.Lerp(FancyVisual.Surface, fc, hover ? 0.24f : 0.10f));
+        }
+        else
+        {
+            d.Panel(r, fill, border, 4);
+            d.Border(new Rectangle(r.X + 1, r.Y + 1, r.Width - 2, r.Height - 2), (flags & (CardFlags.Selected | CardFlags.Target | CardFlags.Attacking | CardFlags.Blocker)) != 0 ? 2 : 1, border);
+        }
 
         int w = r.Width;
         int cost = card is not null && g is not null ? g.CostOf(card.Controller, card) : def.Cost;
@@ -144,7 +167,7 @@ public static class CardRenderer
             if (body.Length == 0 && r.Height <= 185) body = def.Abilities.Count > 0 ? "Has abilities" : "";
             if (r.Height <= 185 && body.Length > 0) d.Font.DrawWrapped(d.Sb, body, new Rectangle(tb.X + 3, tb.Y + 3, tb.Width - 6, tb.Height - 4), Gx.Ink, 1, 2);
             else if (body.Length > 0) d.Font.DrawWrapped(d.Sb, body, new Rectangle(tb.X + 3, tb.Y + 3, tb.Width - 6, tb.Height - 4), Gx.Ink, 1, tb.Height / 10);
-            else d.Text(TypeLine(def), new Vector2(tb.X + 3, tb.Y + 3), Gx.Dim, 1);
+            else d.Text(d.Font.Truncate(TypeLine(def), tb.Width - 6, 1), new Vector2(tb.X + 3, tb.Y + 3), Gx.Dim, 1);
         }
         d.Disc(new Vector2(r.Right - 9, r.Y + 28 + artH - 6), 3, Gx.RarityColor(def.Rarity));
 
@@ -169,7 +192,10 @@ public static class CardRenderer
                 else if (card.Exhausted) status = "TIRED";
                 else if (card.EnteredTurn == g.TurnNumber && !g.HasKw(card, Keyword.Swift)) status = "SICK";
             }
-            d.TextC(status.Length > 0 ? status : def.Type == CardType.Champion ? "CHAMPION" : "", new Rectangle(r.X + 30, r.Bottom - 20, w - 60, 14), status.Length > 0 ? Gx.Gold : Gx.Dim, 1);
+            var tag = status.Length > 0 ? status : def.Type == CardType.Champion ? "CHAMPION" : "";
+            if (d.IsFancy && d.Font.Measure(tag, 1) > w - 60)
+                tag = status.Length == 0 ? "CHAMP" : d.Font.Truncate(tag, w - 60, 1);
+            d.TextC(tag, new Rectangle(r.X + 30, r.Bottom - 20, w - 60, 14), status.Length > 0 ? Gx.Gold : Gx.Dim, 1);
         }
         else
         {

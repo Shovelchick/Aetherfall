@@ -19,7 +19,7 @@ public sealed class HowToPlayScreen : Screen
         "CARD TYPES\nCreature - fights. Champion - a mighty creature; you may control only one. Spell - one-shot effect. Reaction - cast when you are attacked. Relic - lasting item (up to 4). Location - lasting place (only 1).\n\n" +
         "FACTIONS\nCinderborn (burn, speed)  Tidecallers (bounce, freeze, draw)  Thornwild (ramp, giants)  Gravesong (drain, death, graveyard)  Sunforged (heal, go wide, auras)  Unbound (neutral).\n\n" +
         "DECKS\n40 cards, at most 3 copies of a card. Opening hand 5 cards, with one mulligan (redraw 4).\n\n" +
-        "CONTROLS\nLeft-click: play a card / select attacker / choose target.  Right-click: attach shard (hand), use ability (board), cancel.  Drag cards from hand to the board.  Hover any card to zoom.  Space: end turn.";
+        "CONTROLS\nLeft-click: play a card / select attacker / choose target.  Right-click: attach shard (hand), use ability (board), cancel.  Drag cards from hand to the board.  Hover any card to zoom.  Space: end turn.  F10: switch presentation mode.";
 
     public override void Update(float dt, InputState input)
     {
@@ -29,8 +29,17 @@ public sealed class HowToPlayScreen : Screen
 
     public override void Draw(Gx d)
     {
-        Backdrop.Paint(d, 0.8f);
-        d.Panel(new Rectangle(160, 40, 1280, 780), new Color(18, 18, 32, 235), new Color(120, 100, 200), 6);
+        var panel = new Rectangle(160, 40, 1280, 780);
+        if (d.IsFancy)
+        {
+            d.Fancy.Backdrop();
+            d.Fancy.Panel(panel, FancyVisual.Brass);
+        }
+        else
+        {
+            Backdrop.Paint(d, 0.8f);
+            d.Panel(panel, new Color(18, 18, 32, 235), new Color(120, 100, 200), 6);
+        }
         d.TextC("HOW TO PLAY", new Rectangle(160, 56, 1280, 40), Gx.Gold, 4, shadow: true);
         d.Font.DrawWrapped(d.Sb, Rules, new Rectangle(200, 110, 1200, 700), Gx.Ink, 2);
         _back.Draw(d);

@@ -4,8 +4,7 @@ using Microsoft.Xna.Framework.Graphics;
 namespace Aetherfall.Client.Gfx;
 
 /// <summary>
-/// Built-in 5x7 bitmap font, rasterised into textures at runtime so the game needs no content pipeline
-/// and no font files. Atlases are generated per integer "dot size" (pixels per font dot).
+/// Draws and measures the procedural pixel font and the Fancy presentation's smooth bitmap font.
 /// </summary>
 public sealed class PixelFont
 {
@@ -39,13 +38,34 @@ public sealed class PixelFont
     ];
 
     private const int Glyphs = 95;
+    private const int SmoothCellWidth = 42, SmoothCellHeight = 44;
     private readonly GraphicsDevice _device;
     private readonly Dictionary<int, Texture2D> _atlas = [];
+    private readonly Texture2D? _smooth;
+    private readonly byte[]? _smoothAdvances;
+    internal bool UseSmooth { get; set; }
+    private bool HasSmoothFont => UseSmooth && _smooth is not null && _smoothAdvances is not null;
 
     public PixelFont(GraphicsDevice device)
     {
         if (Data.Length != Glyphs * 5) throw new InvalidOperationException($"Font table has {Data.Length} bytes, expected {Glyphs * 5}");
         _device = device;
+        string path = FancyVisual.AssetPath("type.adv");
+        if (File.Exists(path))
+        {
+            var advances = File.ReadAllBytes(path);
+            if (advances.Length == Glyphs)
+            {
+                _smooth = FancyVisual.LoadTexture(device, "type.png");
+                _smoothAdvances = advances;
+            }
+        }
+    }
+
+    internal void Dispose()
+    {
+        foreach (var texture in _atlas.Values) texture.Dispose();
+        _smooth?.Dispose();
     }
 
     private Texture2D Atlas(int dot)
@@ -74,6 +94,19 @@ public sealed class PixelFont
     public static int LineHeight(int dot) => 10 * dot;
     public static int Advance(int dot) => 6 * dot;
 
+    private static int SmoothSize(int dot) => dot == 1 ? 14 : dot * 12;
+
+    private float GlyphAdvance(char glyph, int dot) =>
+        HasSmoothFont ? _smoothAdvances![glyph - 32] * SmoothSize(dot) / (float)SmoothCellWidth : Advance(dot);
+
+    private float LineWidth(ReadOnlySpan<char> text, int dot)
+    {
+        if (!HasSmoothFont) return text.Length * Advance(dot);
+        float width = 0;
+        foreach (char glyph in text) width += GlyphAdvance(glyph, dot);
+        return width;
+    }
+
     public static string Normalize(string s)
     {
         if (s.All(c => c is >= ' ' and <= '~' or '\n')) return s;
@@ -91,15 +124,17 @@ public sealed class PixelFont
     {
         text = Normalize(text);
         int best = 0;
-        foreach (var line in text.Split('\n')) best = Math.Max(best, line.Length * Advance(dot));
+        foreach (var line in text.Split('\n')) best = Math.Max(best, (int)MathF.Ceiling(LineWidth(line, dot)));
         return best;
     }
 
     public void Draw(SpriteBatch sb, string text, Vector2 pos, Color color, int dot = 2)
     {
         text = Normalize(text);
-        var atlas = Atlas(dot);
+        var smooth = HasSmoothFont ? _smooth : null;
+        var atlas = smooth ?? Atlas(dot);
         int cw = 6 * dot, chh = 9 * dot;
+        int size = SmoothSize(dot);
         float y = pos.Y;
         foreach (var line in text.Split('\n'))
         {
@@ -108,8 +143,15 @@ public sealed class PixelFont
             {
                 int g = c - 32;
                 if (g > 0 && g < Glyphs)
-                    sb.Draw(atlas, new Vector2(MathF.Round(x), MathF.Round(y)), new Rectangle(g * cw, 0, cw, chh), color);
-                x += cw;
+                {
+                    if (smooth is null)
+                        sb.Draw(atlas, new Vector2(MathF.Round(x), MathF.Round(y)), new Rectangle(g * cw, 0, cw, chh), color);
+                    else
+                        sb.Draw(atlas, new Rectangle((int)MathF.Round(x), (int)MathF.Round(y) - (dot == 1 ? 2 : dot),
+                            size, size * SmoothCellHeight / SmoothCellWidth),
+                            new Rectangle(g % 16 * SmoothCellWidth, g / 16 * SmoothCellHeight, SmoothCellWidth, SmoothCellHeight), color);
+                }
+                x += GlyphAdvance(c, dot);
             }
             y += LineHeight(dot);
         }
@@ -133,6 +175,13 @@ public sealed class PixelFont
     public string Truncate(string text, int maxWidth, int dot)
     {
         text = Normalize(text);
+        if (HasSmoothFont)
+        {
+            text = text.Replace('\n', ' ');
+            if (LineWidth(text, dot) <= maxWidth) return text;
+            int count = Fit(text, maxWidth - GlyphAdvance('.', dot), dot);
+            return text[..count] + ".";
+        }
         int maxChars = Math.Max(1, maxWidth / Advance(dot));
         return text.Length <= maxChars ? text : text[..Math.Max(1, maxChars - 1)] + ".";
     }
@@ -141,7 +190,6 @@ public sealed class PixelFont
     public List<string> Wrap(string text, int maxWidth, int dot)
     {
         text = Normalize(text);
-        int maxChars = Math.Max(1, maxWidth / Advance(dot));
         var lines = new List<string>();
         foreach (var para in text.Split('\n'))
         {
@@ -149,13 +197,28 @@ public sealed class PixelFont
             foreach (var word in para.Split(' ', StringSplitOptions.RemoveEmptyEntries))
             {
                 if (cur.Length == 0) cur = word;
-                else if (cur.Length + 1 + word.Length <= maxChars) cur += " " + word;
+                else if (LineWidth(cur, dot) + GlyphAdvance(' ', dot) + LineWidth(word, dot) <= maxWidth) cur += " " + word;
                 else { lines.Add(cur); cur = word; }
-                while (cur.Length > maxChars) { lines.Add(cur[..maxChars]); cur = cur[maxChars..]; }
+                int fit;
+                while ((fit = Fit(cur, maxWidth, dot)) < cur.Length) { lines.Add(cur[..fit]); cur = cur[fit..]; }
             }
             lines.Add(cur);
         }
         return lines;
+    }
+
+    private int Fit(ReadOnlySpan<char> text, float maxWidth, int dot)
+    {
+        if (!HasSmoothFont) return Math.Min(text.Length, Math.Max(1, (int)maxWidth / Advance(dot)));
+        float width = 0;
+        int count = 0;
+        while (count < text.Length)
+        {
+            width += GlyphAdvance(text[count], dot);
+            if (width > maxWidth && count > 0) break;
+            count++;
+        }
+        return count;
     }
 
     public void DrawWrapped(SpriteBatch sb, string text, Rectangle area, Color color, int dot = 2, int maxLines = int.MaxValue)

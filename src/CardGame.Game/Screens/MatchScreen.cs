@@ -186,7 +186,7 @@ public sealed class MatchScreen : Screen
     {
         var act = _ai.Decide(_g);
         var r = _g.Apply(act);
-        if (r.Ok) return;
+        if (r.Ok) { PresentAction(act); return; }
         GameAction safe = _g.Phase switch
         {
             Phase.Mulligan => new MulliganAction(false),
@@ -206,7 +206,10 @@ public sealed class MatchScreen : Screen
             {
                 int delta = life - _lastLife[i];
                 var hr = HeroRect(_g.Players[i]);
-                _floaters.Add(new Floater { Pos = new Vector2(hr.X + 120, hr.Y + 10), Text = delta > 0 ? "+" + delta : delta.ToString(), Color = delta > 0 ? new Color(120, 255, 150) : new Color(255, 110, 100) });
+                var color = delta > 0 ? new Color(120, 255, 150) : new Color(255, 110, 100);
+                _floaters.Add(new Floater { Pos = new Vector2(hr.X + 120, hr.Y + 10), Text = delta > 0 ? "+" + delta : delta.ToString(), Color = color });
+                App.Burst(new Vector2(hr.X + 40, hr.Center.Y), color);
+                App.Cue(delta < 0 ? FancyCue.Clash : FancyCue.Card);
                 _lastLife[i] = life;
             }
         }
@@ -216,9 +219,34 @@ public sealed class MatchScreen : Screen
     {
         var r = _g.Apply(a);
         if (!r.Ok) { Say(r.Error); return false; }
+        PresentAction(a);
         _targeting = null;
         _attackers.RemoveWhere(id => _g.FindCard(id) is not { Zone: Zone.Battlefield });
         return true;
+    }
+
+    private void PresentAction(GameAction action)
+    {
+        if (!App.Painter.IsFancy) return;
+        var (cardId, cue) = action switch
+        {
+            PlayCardAction play => (play.CardId, FancyCue.Card),
+            CastReactionAction reaction => (reaction.CardId, FancyCue.Card),
+            ActivateAction activate => (activate.CardId, FancyCue.Card),
+            AttachShardAction shard => (shard.CardId, FancyCue.Card),
+            DeclareAttackersAction { AttackerIds.Count: > 0 } attacks => (attacks.AttackerIds[0], FancyCue.Clash),
+            _ => (GameAction.NoTarget, FancyCue.Navigate),
+        };
+        if (_g.FindCard(cardId) is not { } card) return;
+
+        var hero = HeroRect(card.Controller);
+        var position = action is AttachShardAction
+            ? new Vector2(hero.X + 450 + Math.Max(0, card.Controller.Shards.Count - 1) * 40, hero.Y + 42)
+            : _rects.TryGetValue(cardId, out var before) && before.Height != HandH
+                ? before.Center.ToVector2()
+                : new Vector2(hero.Center.X, card.Controller == _me ? 409 : 232);
+        App.Burst(position, Gx.FactionColor(card.Def.Faction));
+        App.Cue(cue);
     }
 
     private void UpdateMulligan(InputState input)
@@ -461,7 +489,18 @@ public sealed class MatchScreen : Screen
     public override void Draw(Gx d)
     {
         Layout();
-        Backdrop.Paint(d, 0.55f);
+        if (d.IsFancy)
+        {
+            d.Fancy.Backdrop(arena: true);
+            var lane = new Rectangle(349, 142, 902, 355);
+            d.Border(lane, 1, FancyVisual.Brass * 0.35f);
+            var center = new Vector2(800, 320);
+            var color = _g.Active == _me ? FancyVisual.Teal : new Color(238, 132, 100);
+            d.GlowAt(center, 175, color * (0.27f + MathF.Sin(d.Fancy.Time * 2) * 0.08f));
+            d.Line(new Vector2(350, 320), new Vector2(1250, 320), 1, color * 0.62f);
+            d.Dia(center, 16, MathHelper.PiOver4, color);
+        }
+        else Backdrop.Paint(d, 0.55f);
         var g = _g;
         DrawHero(d, _foe);
         DrawHero(d, _me);
@@ -479,12 +518,14 @@ public sealed class MatchScreen : Screen
             Phase.Block => g.Current == _me ? "Choose blockers: click your creature, then the attacker." : "Enemy chooses blockers...",
             _ => g.Active == _me ? $"Your turn {g.TurnNumber} - main phase" : $"Enemy turn {g.TurnNumber}",
         };
-        d.TextC(banner, new Rectangle(350, 296, 900, 22), g.Active == _me ? Gx.Gold : new Color(255, 140, 120), 2, shadow: true);
+        if (!d.IsFancy)
+            d.TextC(banner, new Rectangle(350, 296, 900, 22), g.Active == _me ? Gx.Gold : new Color(255, 140, 120), 2, shadow: true);
         if (_targeting is not null) d.TextC(_targeting.Prompt, new Rectangle(350, 646, 900, 22), Gx.Gold, 2, shadow: true);
         else if (_status.Length > 0 && _statusAge < 4.5f) d.TextC(_status, new Rectangle(350, 646, 900, 22), new Color(255, 200, 150), 2, shadow: true);
 
         DrawHand(d);
-        DrawSidePanels(d);
+        DrawSidePanels(d, banner);
+        if (d.IsFancy) d.Fancy.DrawBursts();
         // Floating life changes.
         foreach (var f in _floaters)
         {
@@ -509,13 +550,28 @@ public sealed class MatchScreen : Screen
         bool mine = p == _me;
         bool targetable = _targeting is not null && _targeting.Legal.Any(t => t.Hero == p);
         var col = mine ? new Color(70, 110, 190) : new Color(190, 80, 70);
-        d.Panel(r, new Color(20, 20, 36, 235), targetable ? Gx.Gold : col, 5);
+        if (d.IsFancy)
+        {
+            col = mine ? FancyVisual.Teal : new Color(218, 119, 98);
+            d.Fancy.Panel(r, targetable ? Gx.Gold : col, new Color(16, 24, 34));
+        }
+        else d.Panel(r, new Color(20, 20, 36, 235), targetable ? Gx.Gold : col, 5);
         if (targetable) d.Border(new Rectangle(r.X + 1, r.Y + 1, r.Width - 2, r.Height - 2), 2, Gx.Gold);
         bool turn = _g.Active == p && !_g.IsOver;
         if (turn) d.Rect(new Rectangle(r.X + 6, r.Bottom - 4, r.Width - 12, 2), Gx.Gold);
         // Life heart
-        d.Disc(new Vector2(r.X + 40, r.Center.Y), 28, new Color(150, 30, 50));
-        d.Disc(new Vector2(r.X + 40, r.Center.Y), 24, new Color(210, 60, 80));
+        var lifeCenter = new Vector2(r.X + 40, r.Center.Y);
+        if (d.IsFancy)
+        {
+            d.GlowAt(lifeCenter, 34, col * 0.59f);
+            d.RingAt(lifeCenter, 26, col);
+            d.Disc(lifeCenter, 20, new Color(23, 35, 45));
+        }
+        else
+        {
+            d.Disc(lifeCenter, 28, new Color(150, 30, 50));
+            d.Disc(lifeCenter, 24, new Color(210, 60, 80));
+        }
         d.TextC(p.Life.ToString(), new Rectangle(r.X + 12, r.Y + 10, 56, 50), Color.White, 3, shadow: true);
         d.Text(p.Name + (turn ? "  (active)" : ""), new Vector2(r.X + 80, r.Y + 10), Gx.Ink, 2);
         string info = $"Hand {p.Hand.Count}   Deck {p.Deck.Count}   Grave {p.Graveyard.Count}";
@@ -552,7 +608,8 @@ public sealed class MatchScreen : Screen
             if (!_rects.TryGetValue(c.Id, out var r)) continue;
             var fc = Gx.FactionColor(c.Def.Faction);
             bool tgt = _targeting?.Legal.Any(t => t.Card == c) == true;
-            d.Panel(r, Gx.FactionDark(c.Def.Faction), tgt ? Gx.Gold : fc, 4);
+            if (d.IsFancy) d.Fancy.Panel(r, tgt ? Gx.Gold : fc, Color.Lerp(FancyVisual.Surface, fc, 0.17f));
+            else d.Panel(r, Gx.FactionDark(c.Def.Faction), tgt ? Gx.Gold : fc, 4);
             if (tgt) d.GlowAt(new Vector2(r.Center.X, r.Center.Y), 90, Gx.Gold * 0.45f);
             CardArt.Glyph(d, c.Def.Faction, new Vector2(r.X + 24, r.Center.Y), 30, fc);
             d.Text(d.Font.Truncate(c.Name, 100, 1), new Vector2(r.X + 46, r.Y + 8), Gx.Ink, 1);
@@ -612,10 +669,12 @@ public sealed class MatchScreen : Screen
         }
     }
 
-    private void DrawSidePanels(Gx d)
+    private void DrawSidePanels(Gx d, string banner)
     {
         // Left: zoom
-        d.Panel(new Rectangle(8, 8, 330, 880), new Color(14, 14, 26, 200), new Color(60, 56, 100), 5);
+        var inspect = new Rectangle(8, 8, 330, 880);
+        if (d.IsFancy) d.Fancy.Panel(inspect, fill: new Color(14, 23, 33) * 0.96f);
+        else d.Panel(inspect, new Color(14, 14, 26, 200), new Color(60, 56, 100), 5);
         var hover = _hover;
         if (hover is not null && !(hover.Controller == _foe && hover.Zone == Zone.Hand))
         {
@@ -625,13 +684,24 @@ public sealed class MatchScreen : Screen
             if (hover.Zone == Zone.Battlefield && _g.CostOf(hover.Controller, hover) != hover.Def.Cost) lines.Add($"Current cost {_g.CostOf(hover.Controller, hover)}.");
             d.Font.DrawWrapped(d.Sb, string.Join("\n", lines), new Rectangle(20, 456, 306, 200), Gx.Dim, 1);
         }
-        else d.TextC("Hover a card to inspect it.", new Rectangle(20, 200, 306, 60), Gx.Dim, 2);
+        else
+        {
+            if (d.IsFancy)
+            {
+                var center = new Vector2(inspect.Center.X, 193);
+                d.GlowAt(center, 110, FancyVisual.Teal * 0.24f);
+                d.RingAt(center, 38, FancyVisual.Edge);
+                d.Dia(center, 32, MathHelper.PiOver4, FancyVisual.Teal * 0.50f);
+            }
+            d.TextC("Hover a card to inspect it.", new Rectangle(20, d.IsFancy ? 233 : 200, 306, 60), Gx.Dim, 2);
+        }
         d.Text("Hotkeys", new Vector2(20, 700), Gx.Ink, 1);
         d.Font.DrawWrapped(d.Sb, "Space: end turn / pass\nEnter: attack / confirm\nEsc: pause or cancel\nR-click hand: attach shard", new Rectangle(20, 716, 306, 80), Gx.Dim, 1);
 
         // Right: log
         var logR = new Rectangle(1262, 8, 330, 560);
-        d.Panel(logR, new Color(14, 14, 26, 220), new Color(60, 56, 100), 5);
+        if (d.IsFancy) d.Fancy.Panel(logR, fill: new Color(14, 23, 33) * 0.96f);
+        else d.Panel(logR, new Color(14, 14, 26, 220), new Color(60, 56, 100), 5);
         d.Text("TURN LOG", new Vector2(logR.X + 12, logR.Y + 8), Gx.Gold, 2);
         var wrapped = new List<(string text, Color col)>();
         foreach (var e in _g.Log)
@@ -653,12 +723,17 @@ public sealed class MatchScreen : Screen
         }
         _menu.Draw(d);
         d.Text($"Turn {_g.TurnNumber}   Seed {_seed % 100000}", new Vector2(1284, 724), Gx.Dim, 1);
+        if (d.IsFancy)
+        {
+            d.Fancy.Panel(new Rectangle(1284, 746, 296, 76));
+            var accent = _g.Active == _me ? FancyVisual.Teal : new Color(240, 152, 122);
+            d.Font.DrawWrapped(d.Sb, banner, new Rectangle(1296, 758, 272, 55), accent, 2);
+        }
     }
 
     private void DrawMulligan(Gx d)
     {
-        d.Rect(new Rectangle(0, 0, App.VW, App.VH), new Color(0, 0, 0, 150));
-        d.Panel(new Rectangle(250, 160, 1100, 480), new Color(22, 22, 38), new Color(150, 130, 230), 6);
+        DrawDialog(d, new Rectangle(250, 160, 1100, 480), 150);
         d.TextC("OPENING HAND", new Rectangle(250, 172, 1100, 34), Gx.Gold, 4, shadow: true);
         d.TextC($"{_g.Players[_g.FirstPlayer].Name} {(_g.FirstPlayer == 0 ? "go" : "goes")} first. You may mulligan once (reshuffle and draw 4).", new Rectangle(250, 214, 1100, 20), Gx.Dim, 2);
         int n = _me.Hand.Count;
@@ -675,9 +750,8 @@ public sealed class MatchScreen : Screen
 
     private void DrawGameOver(Gx d)
     {
-        d.Rect(new Rectangle(0, 0, App.VW, App.VH), new Color(0, 0, 0, 170));
         var r = new Rectangle(500, 150, 600, 570);
-        d.Panel(r, new Color(22, 22, 38), new Color(150, 130, 230), 6);
+        DrawDialog(d, r, 170);
         bool win = _g.WinnerIndex == _me.Index && !_g.IsDraw;
         string title = _g.IsDraw ? "DRAW" : _demo ? $"{_g.Players[_g.WinnerIndex].Name} WINS" : win ? "VICTORY" : "DEFEAT";
         var col = _g.IsDraw ? Gx.Ink : win ? new Color(255, 215, 100) : new Color(230, 90, 80);
@@ -690,9 +764,15 @@ public sealed class MatchScreen : Screen
 
     private void DrawPause(Gx d)
     {
-        d.Rect(new Rectangle(0, 0, App.VW, App.VH), new Color(0, 0, 0, 170));
-        d.Panel(new Rectangle(620, 280, 360, 260), new Color(22, 22, 38), new Color(150, 130, 230), 6);
+        DrawDialog(d, new Rectangle(620, 280, 360, 260), 170);
         d.TextC("PAUSED", new Rectangle(620, 296, 360, 40), Gx.Gold, 4, shadow: true);
         _resume.Draw(d, 3); _concede.Draw(d, 3);
+    }
+
+    private static void DrawDialog(Gx d, Rectangle panel, int dim)
+    {
+        d.Rect(new Rectangle(0, 0, App.VW, App.VH), new Color(0, 0, 0, dim));
+        if (d.IsFancy) d.Fancy.Panel(panel, FancyVisual.Brass);
+        else d.Panel(panel, new Color(22, 22, 38), new Color(150, 130, 230), 6);
     }
 }

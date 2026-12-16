@@ -35,12 +35,10 @@ public sealed class DeckBuilderScreen : Screen
         _back = new Button(new Rectangle(12, 848, 310, 40), "Back") { Accent = new Color(120, 70, 80) };
         _prev = new Button(new Rectangle(GridX, 800, 120, 36), "< Prev");
         _next = new Button(new Rectangle(GridX + 7 * (CW + Gap) - Gap - 120, 800, 120, 36), "Next >");
-        string[] fnames = ["All", "Cinder", "Tide", "Thorn", "Grave", "Sun", "Unbound"];
         for (int i = 0; i < 7; i++)
             _factionTabs.Add((new Rectangle(GridX + i * 124, 12, 118, 32), i == 0 ? null : i == 6 ? Faction.Unbound : (Faction)i));
         CardType?[] types = [null, CardType.Creature, CardType.Champion, CardType.Spell, CardType.Reaction, CardType.Relic, CardType.Location];
         for (int i = 0; i < 7; i++) _typeTabs.Add((new Rectangle(GridX + i * 124, 52, 118, 30), types[i]));
-        _ = fnames;
         Refilter();
     }
 
@@ -54,6 +52,9 @@ public sealed class DeckBuilderScreen : Screen
 
     private int PageCount => Math.Max(1, (_filtered.Count + Cols * Rows - 1) / (Cols * Rows));
     private Rectangle CardRect(int slot) => new(GridX + slot % Cols * (CW + Gap), GridY + slot / Cols * (CH + Gap), CW, CH);
+    private static Rectangle NameBox(bool fancy) => new(12, fancy ? 46 : 12, 322, 34);
+    private static Rectangle DeckRow(int index, bool fancy) =>
+        fancy ? new Rectangle(12, 89 + index * 19, 322, 18) : new Rectangle(12, 56 + index * 21, 322, 20);
 
     private List<(string id, int n)> DeckRows() =>
         _deck.Cards.Where(kv => App.Db.TryGet(kv.Key, out _))
@@ -79,7 +80,8 @@ public sealed class DeckBuilderScreen : Screen
         }
         else if (input.KeyPressed(Keys.Escape)) { App.Go(new DeckSelectScreen(App)); return; }
 
-        var nameBox = new Rectangle(12, 12, 322, 34);
+        bool fancy = App.Painter.IsFancy;
+        var nameBox = NameBox(fancy);
         if (input.LeftPressed) _editingName = nameBox.Contains(input.Mouse);
 
         foreach (var (r, f) in _factionTabs) if (input.LeftPressed && r.Contains(input.Mouse)) { _factionFilter = f; _page = 0; Refilter(); }
@@ -96,9 +98,9 @@ public sealed class DeckBuilderScreen : Screen
             {
                 if (_deck.CountOf(def.Id) >= DeckList.MaxCopies) _status = $"Max {DeckList.MaxCopies} copies of {def.Name}.";
                 else if (_deck.Count >= DeckList.Size) _status = "Deck is full (40 cards).";
-                else { _deck.Add(def.Id); _status = $"Added {def.Name}."; }
+                else { _deck.Add(def.Id); _status = $"Added {def.Name}."; App.Cue(FancyCue.Card); }
             }
-            if (input.RightPressed && _deck.Remove(def.Id)) _status = $"Removed {def.Name}.";
+            if (input.RightPressed && _deck.Remove(def.Id)) { _status = $"Removed {def.Name}."; App.Cue(FancyCue.Navigate); }
         }
         if (input.Mouse.X > GridX - 8 && input.Mouse.X < GridX + 7 * (CW + Gap) && input.Mouse.Y < 790 && input.Wheel != 0)
         { _page = Math.Clamp(_page - Math.Sign(input.Wheel), 0, PageCount - 1); }
@@ -107,11 +109,15 @@ public sealed class DeckBuilderScreen : Screen
         var rows = DeckRows();
         for (int i = 0; i < rows.Count && i < 30; i++)
         {
-            var rr = new Rectangle(12, 56 + i * 21, 322, 20);
+            var rr = DeckRow(i, fancy);
             if (!rr.Contains(input.Mouse)) continue;
             _hover = App.Db.Get(rows[i].id);
-            if (input.LeftPressed) { _deck.Remove(rows[i].id); _status = $"Removed {_hover.Name}."; }
-            else if (input.RightPressed && _deck.Count < DeckList.Size && _deck.CountOf(rows[i].id) < DeckList.MaxCopies) _deck.Add(rows[i].id);
+            if (input.LeftPressed) { _deck.Remove(rows[i].id); _status = $"Removed {_hover.Name}."; App.Cue(FancyCue.Navigate); }
+            else if (input.RightPressed && _deck.Count < DeckList.Size && _deck.CountOf(rows[i].id) < DeckList.MaxCopies)
+            {
+                _deck.Add(rows[i].id);
+                App.Cue(FancyCue.Card);
+            }
         }
 
         _prev.Enabled = _page > 0; _next.Enabled = _page < PageCount - 1;
@@ -169,24 +175,38 @@ public sealed class DeckBuilderScreen : Screen
 
     public override void Draw(Gx d)
     {
-        Backdrop.Paint(d, 0.55f);
-        // Deck list panel
-        d.Panel(new Rectangle(6, 6, 334, 680), Gx.PanelFill, new Color(100, 90, 170), 5);
-        var nameBox = new Rectangle(12, 12, 322, 34);
-        d.Panel(nameBox, _editingName ? new Color(50, 44, 84) : new Color(24, 22, 40), _editingName ? Color.White : new Color(120, 110, 180), 3);
+        var deckPanel = new Rectangle(6, 6, 334, d.IsFancy ? 894 - 6 : 680);
+        var nameBox = NameBox(d.IsFancy);
+        if (d.IsFancy)
+        {
+            d.Fancy.Backdrop();
+            d.Fancy.Panel(deckPanel);
+            d.Fancy.Panel(new Rectangle(340, 6, 884, 86));
+            d.Fancy.Panel(new Rectangle(340, 94, 884, 754), fill: new Color(10, 18, 25));
+            d.Fancy.Panel(nameBox, _editingName ? FancyVisual.Teal : FancyVisual.Edge, new Color(10, 17, 23));
+            d.Text("Deck Builder", new Vector2(18, 17), FancyVisual.Brass, 3);
+        }
+        else
+        {
+            Backdrop.Paint(d, 0.55f);
+            d.Panel(deckPanel, Gx.PanelFill, new Color(100, 90, 170), 5);
+            d.Panel(nameBox, _editingName ? new Color(50, 44, 84) : new Color(24, 22, 40), _editingName ? Color.White : new Color(120, 110, 180), 3);
+        }
         d.Text(d.Font.Truncate(_deck.Name + (_editingName && (int)(DateTime.Now.Millisecond / 500) % 2 == 0 ? "_" : ""), 300, 2), new Vector2(nameBox.X + 8, nameBox.Y + 10), Gx.Ink, 2);
         var rows = DeckRows();
         for (int i = 0; i < rows.Count && i < 30; i++)
         {
             var (id, n) = rows[i]; var def = App.Db.Get(id);
-            var rr = new Rectangle(12, 56 + i * 21, 322, 20);
+            var rr = DeckRow(i, d.IsFancy);
             bool hov = rr.Contains(App.Input.Mouse);
-            d.Rect(rr, hov ? Gx.FactionColor(def.Faction) * 0.5f : Gx.FactionDark(def.Faction) * 0.9f);
+            var rowColor = d.IsFancy ? new Color(23, 35, 44) : Gx.FactionDark(def.Faction) * 0.9f;
+            d.Rect(rr, hov ? Gx.FactionColor(def.Faction) * 0.5f : rowColor);
             d.Rect(new Rectangle(rr.X, rr.Y, 3, rr.Height), Gx.FactionColor(def.Faction));
             d.TextC(def.Cost.ToString(), new Rectangle(rr.X + 6, rr.Y, 18, rr.Height), Gx.Gold, 2);
             d.Text(d.Font.Truncate(def.Name, 230, 1), new Vector2(rr.X + 30, rr.Y + 6), Gx.Ink, 1);
             d.Disc(new Vector2(rr.Right - 44, rr.Center.Y), 3, Gx.RarityColor(def.Rarity));
-            d.Text("x" + n, new Vector2(rr.Right - 30, rr.Y + 4), Gx.Ink, 2);
+            if (d.IsFancy) d.TextC("x" + n, new Rectangle(rr.Right - 34, rr.Y, 34, rr.Height), Gx.Ink, 2);
+            else d.Text("x" + n, new Vector2(rr.Right - 30, rr.Y + 4), Gx.Ink, 2);
         }
         var errs = _deck.Validate(App.Db);
         bool ok = errs.Count == 0;
@@ -200,7 +220,8 @@ public sealed class DeckBuilderScreen : Screen
             var (r, f) = _factionTabs[i];
             bool sel = f == _factionFilter;
             var col = f is { } ff ? Gx.FactionColor(ff) : new Color(150, 140, 200);
-            d.Panel(r, sel ? col * 0.65f : col * 0.2f, sel ? Color.White : col * 0.8f, 3);
+            if (d.IsFancy) d.Fancy.Chip(r, f is null ? FancyVisual.Brass : col, sel);
+            else d.Panel(r, sel ? col * 0.65f : col * 0.2f, sel ? Color.White : col * 0.8f, 3);
             d.TextC(fn[i], r, Gx.Ink, 1);
         }
         string[] tn = ["Any type", "Creature", "Champion", "Spell", "Reaction", "Relic", "Location"];
@@ -208,7 +229,8 @@ public sealed class DeckBuilderScreen : Screen
         {
             var (r, t) = _typeTabs[i];
             bool sel = t == _typeFilter;
-            d.Panel(r, sel ? new Color(120, 100, 200) * 0.7f : new Color(30, 30, 50), sel ? Color.White : new Color(90, 80, 140), 3);
+            if (d.IsFancy) d.Fancy.Chip(r, FancyVisual.Teal, sel);
+            else d.Panel(r, sel ? new Color(120, 100, 200) * 0.7f : new Color(30, 30, 50), sel ? Color.White : new Color(90, 80, 140), 3);
             d.TextC(tn[i], r, Gx.Ink, 1);
         }
 
@@ -219,7 +241,7 @@ public sealed class DeckBuilderScreen : Screen
             var def = _filtered[start + s]; var r = CardRect(s);
             int have = _deck.CountOf(def.Id);
             var flags = have >= DeckList.MaxCopies ? CardFlags.Dim : CardFlags.None;
-            if (r.Contains(App.Input.Mouse)) { r.Inflate(0, 0); flags |= CardFlags.Selected; }
+            if (r.Contains(App.Input.Mouse)) flags |= CardFlags.Selected;
             CardRenderer.Compact(d, def, r, flags);
             if (have > 0)
             {
@@ -231,7 +253,9 @@ public sealed class DeckBuilderScreen : Screen
         d.TextC($"Page {_page + 1}/{PageCount}  -  {_filtered.Count} cards  -  mouse wheel flips pages", new Rectangle(GridX + 130, 806, 560, 24), Gx.Dim, 1);
 
         // Right panel: zoom + stats
-        d.Panel(new Rectangle(1228, 6, 366, 888), Gx.PanelFill, new Color(100, 90, 170), 5);
+        var inspector = new Rectangle(1228, 6, 366, 888);
+        if (d.IsFancy) d.Fancy.Panel(inspector);
+        else d.Panel(inspector, Gx.PanelFill, new Color(100, 90, 170), 5);
         if (_hover is not null) CardRenderer.Full(d, _hover, new Rectangle(1260, 20, 300, 420));
         else d.TextC("Hover a card\nto inspect it", new Rectangle(1260, 20, 300, 420), Gx.Dim, 2);
         if (_hover is not null)
@@ -242,7 +266,7 @@ public sealed class DeckBuilderScreen : Screen
         }
         DeckStats.Draw(d, App.Db, _deck, new Rectangle(1244, 640, 334, 150));
         d.TextC("Mana curve", new Rectangle(1244, 618, 334, 16), Gx.Ink, 1);
-        d.Font.DrawWrapped(d.Sb, _status, new Rectangle(1244, 800, 334, 80), new Color(200, 200, 240), 1);
+        d.Font.DrawWrapped(d.Sb, _status, new Rectangle(1244, 800, 334, d.IsFancy ? 42 : 80), new Color(200, 200, 240), 1);
 
         if (_loadOpen) DrawLoad(d);
     }
@@ -250,14 +274,17 @@ public sealed class DeckBuilderScreen : Screen
     private void DrawLoad(Gx d)
     {
         d.Rect(new Rectangle(0, 0, App.VW, App.VH), new Color(0, 0, 0, 170));
-        d.Panel(new Rectangle(500, 100, 600, 700), new Color(22, 22, 38), new Color(150, 130, 230), 6);
+        var dialog = new Rectangle(500, 100, 600, 700);
+        if (d.IsFancy) d.Fancy.Panel(dialog, FancyVisual.Brass);
+        else d.Panel(dialog, new Color(22, 22, 38), new Color(150, 130, 230), 6);
         d.TextC("LOAD DECK", new Rectangle(500, 108, 600, 28), Gx.Gold, 3, shadow: true);
         for (int i = 0; i < _loadList.Count && i < 16; i++)
         {
             var r = new Rectangle(520, 140 + i * 40, 560, 36);
             bool hov = r.Contains(App.Input.Mouse);
             bool premade = PremadeDecks.All.Contains(_loadList[i]);
-            d.Panel(r, hov ? new Color(80, 70, 140) : new Color(34, 32, 56), new Color(100, 90, 170), 3);
+            if (d.IsFancy) d.Fancy.Chip(r, FancyVisual.Teal, hov);
+            else d.Panel(r, hov ? new Color(80, 70, 140) : new Color(34, 32, 56), new Color(100, 90, 170), 3);
             d.Text(d.Font.Truncate(_loadList[i].Name, 400, 2), new Vector2(r.X + 12, r.Y + 11), Gx.Ink, 2);
             d.Text(premade ? "premade" : "saved (right-click deletes)", new Vector2(r.Right - 200, r.Y + 14), Gx.Dim, 1);
         }

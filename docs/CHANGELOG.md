@@ -1,16 +1,16 @@
 ❰ [Back to repository main page](../README.md)
 
-<div align="center">
+# Changelog
 
-  <img src="../.github/logo/RepositoryTemplate-336x220.png" alt="Repository Template">
+## [Unreleased]
 
-  <h1>Changelog</h1>
+Target version: **0.0.2**.
 
-</div>
+### Added
 
-## RYY.MM (YYYY-MM-DD)
-
-> Please see the [release notes](rn/rn0.0.md) for more details.
+- Fancy presentation mode with a redesigned menu, deck builder, and arena, plus generated card art, animated effects, music, and sound effects.
+- An in-game F10 toggle between Fancy and the original Procedural presentation.
+- An expanded project README with the Hollowmoon story, starter deck guide, screenshots, and an animated match preview.
 
 ***
 

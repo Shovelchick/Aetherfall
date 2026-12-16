@@ -17,10 +17,13 @@ public sealed class App : Microsoft.Xna.Framework.Game
     private RenderTarget2D _canvas = null!;
     private Gx _draw = null!;
     private readonly InputState _input = new();
+    private readonly FancyAudio _audio = new();
+    private bool _fancy = true;
+    private bool _musicPlaying;
     private Screen _screen = null!;
     private Rectangle _viewport;
     private readonly string? _shotDir;
-    private int _shotStage, _frames;
+    private int _shotStage, _frames, _shotFrame;
     private float _shotTimer;
 
     public CardDatabase Db { get; } = CardDatabase.Default;
@@ -59,7 +62,7 @@ public sealed class App : Microsoft.Xna.Framework.Game
 
     protected override void LoadContent()
     {
-        _draw = new Gx(GraphicsDevice);
+        _draw = new Gx(GraphicsDevice) { IsFancy = _fancy };
         _canvas = new RenderTarget2D(GraphicsDevice, VW, VH, false, SurfaceFormat.Color, DepthFormat.None);
         _screen = new MainMenuScreen(this);
         _screen.OnEnter();
@@ -67,8 +70,20 @@ public sealed class App : Microsoft.Xna.Framework.Game
 
     public void Go(Screen s)
     {
+        _draw.Fancy.ClearBursts();
+        Cue(FancyCue.Navigate);
         _screen = s;
         s.OnEnter();
+    }
+
+    internal void Cue(FancyCue cue)
+    {
+        if (_fancy && IsActive) _audio.Play(cue);
+    }
+
+    internal void Burst(Vector2 position, Color color)
+    {
+        if (_fancy) _draw.Fancy.Emit(position, color);
     }
 
     private Point ToVirtual(Point p) =>
@@ -82,6 +97,19 @@ public sealed class App : Microsoft.Xna.Framework.Game
         _input.Active = IsActive || _shotDir is not null;
         _input.Update(Mouse.GetState(), Keyboard.GetState(), ToVirtual);
         float dt = (float)gameTime.ElapsedGameTime.TotalSeconds;
+        if (_input.KeyPressed(Keys.F10))
+        {
+            _fancy = !_fancy;
+            _draw.IsFancy = _fancy;
+            _draw.Fancy.ClearBursts();
+        }
+        bool musicPlaying = _fancy && IsActive;
+        if (musicPlaying != _musicPlaying)
+        {
+            _audio.SetPlaying(musicPlaying);
+            _musicPlaying = musicPlaying;
+        }
+        if (_fancy) _draw.Fancy.Advance(dt);
         _screen.Update(dt, _input);
         _input.EndFrame();
         if (_shotDir is not null) RunShotScript(dt);
@@ -102,6 +130,10 @@ public sealed class App : Microsoft.Xna.Framework.Game
         GraphicsDevice.Clear(Gfx.Gx.Bg);
         _draw.Sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.LinearClamp);
         _screen.Draw(_draw);
+        var mode = new Rectangle(1440, 844, 146, 29);
+        if (_fancy) _draw.Fancy.Panel(mode);
+        else _draw.Panel(mode, Gx.Bg, Gx.Dim);
+        _draw.TextC(_fancy ? "F10  Fancy" : "F10  Procedural", mode, _fancy ? FancyVisual.Brass : Gx.Ink, _fancy ? 2 : 1);
         _draw.Sb.End();
         GraphicsDevice.SetRenderTarget(null);
         GraphicsDevice.Clear(Color.Black);
@@ -110,6 +142,18 @@ public sealed class App : Microsoft.Xna.Framework.Game
         _draw.Sb.End();
         _frames++;
         base.Draw(gameTime);
+    }
+
+    /// <inheritdoc/>
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            _audio.Dispose();
+            _canvas?.Dispose();
+            ((IDisposable?)_draw)?.Dispose();
+        }
+        base.Dispose(disposing);
     }
 
     // ---------------------------------------------------------------- screenshot / smoke script
@@ -124,8 +168,9 @@ public sealed class App : Microsoft.Xna.Framework.Game
     private void RunShotScript(float dt)
     {
         _shotTimer += dt;
-        if (_shotTimer < 0.35f) return;
+        if (_shotTimer < 0.35f || _frames == _shotFrame) return;
         _shotTimer = 0;
+        _shotFrame = _frames;
         Directory.CreateDirectory(_shotDir!);
         string Name(string n) => Path.Combine(_shotDir!, n + ".png");
         switch (_shotStage++)

@@ -1,255 +1,104 @@
-<!--
-  README.md for Aetherfall (based on the source code repository README template).
--->
+# Aetherfall
 
-<!-- [PROJECT WARNING] =========================================================
-* Project warning
----------------------------------------------------------------------------- -->
+**Version 0.0.2 · Alpha**
 
-> [!WARNING]
-> Aetherfall is at version 0.0.1 and in early development. Art is placeholder, there is no sound, and deck balance is rough.
+Hollowmoon fell. Its shards can kindle a forge, wake the dead, or turn a battle. In Aetherfall, every card in your hand is both a possible play and a piece of power you can spend to make something else happen.
 
-<!--
-This divider separates the this section from the rest of the README. If you are
-not using the this section, comment this divider out.
---->
-***
+Aetherfall is an original collectible card game built around one-on-one duels against the computer. Pick one of five premade decks or build your own 40-card deck from a set of 250 cards.
 
-<!-- ===================================================== [PROJECT WARNING] -->
+![Fancy main menu beside a ruined citadel and a shattered celestial ring](docs/media/aetherfall-menu.png)
 
-<!-- [PROJECT INTRO] ===========================================================
-* Project title
-* Project catchphrase
-* Project badges
-  Stage: Alpha = Red, Beta = Yellow, Stable = Green
----------------------------------------------------------------------------- -->
+[The story](#the-story) · [Factions](#factions-and-starter-decks) · [Play](#play-from-source) · [Controls](#controls) · [Development](#development)
 
-<div align="center">
+## The story
 
-  <h1>Aetherfall</h1>
+1. **Hollowmoon falls.** The moon breaks apart and shatters Aetherfall. Its fragments scatter through the ruins. Unbound prospectors and drifters follow the debris, carrying relics such as the Hollowmoon Compass from one contested site to the next.
+2. **Five factions stake their claims.** Warlord Ignareth rallies the Cinderborn under a burning banner. The Tidecallers draw power from the deep, where an Abyssal Leviathan can empty a harbor. Yarrow, Grovemother, raises new life among the Thornwild. Valdris and the Gravesong give the dead another verse, while the Sunforged gather defenders at the Citadel of Dawn.
+3. **The next shard changes the fight.** A shard used now can help bring a champion onto the field later. Keeping that same card in hand could give you the spell or Reaction that saves you. The conflict plays out in individual duels, one such choice at a time.
 
-  ![RELEASE](https://img.shields.io/badge/Version-0.0.1-teal)&nbsp;
-  ![STAGE](https://img.shields.io/badge/Stage-ALPHA-red)&nbsp;
-  ![LICENSE](https://img.shields.io/badge/License-Apache%202.0-blue)&nbsp;
-  ![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey)&nbsp;
+## Factions and starter decks
 
-  <h3>An original two-player collectible card game set on a shattered world.</h3>
+| Faction | Premade deck | How it plays |
+| --- | --- | --- |
+| **Cinderborn** | Emberstorm Rush | Push early damage with fast creatures, then finish with direct damage. |
+| **Tidecallers** | Tidebound Control | Return threats to hand, freeze creatures, and draw into answers. |
+| **Thornwild** | Rootbound Titans | Build up shards, grow a resilient board, and field large creatures. |
+| **Gravesong** | Verses of the Dead | Trade creatures, drain life, and bring threats back from the graveyard. |
+| **Sunforged** | Dawnwall Legion | Build a wide board, restore life, and strengthen allies with auras. |
+| **Unbound** | Available to any deck | Fill gaps with neutral creatures, spells, relics, and locations. |
 
-</div>
+## Build a deck
 
-***
+Open **Deck Builder** from the main menu to create a deck, or choose **Edit in Deck Builder** from deck selection to start with a premade list. Filter the collection by faction and card type. Left-click a collection card to add a copy, right-click it to remove a copy, and hover to inspect its rules. The mana curve shows how many cards you have at each cost.
 
-<!-- ======================================================= [PROJECT INTRO] -->
+A playable deck has **40 cards** with up to **three copies** of any card. A saved deck can be incomplete while you work on it. On Windows, custom decks are stored as JSON in `%AppData%\Aetherfall\Decks`.
 
-<!-- [HORIZONTAL MENU] =========================================================
-* Horizontal menu (top)
-  Contains components that aren't in/don't belong in the table of contents.
----------------------------------------------------------------------------- -->
+![Deck builder with faction and type filters, an Emberstorm Rush deck list, a grid of illustrated cards, and a mana curve](docs/media/aetherfall-deck-builder.png)
 
-<h6 align="center">
+## Play a match
 
-  [MANUAL](docs/man/README.md)&nbsp;&bull;&nbsp;[CHANGELOG](docs/CHANGELOG.md)&nbsp;&bull;&nbsp;[ROADMAP](docs/ROADMAP.md)&nbsp;&bull;&nbsp;[KNOWN ISSUES](docs/KNOWN-ISSUES.md)
+- **Start at 20 life.** You draw five cards and can mulligan once to shuffle them back and draw four. Reduce the opposing hero to zero life or force the opponent to draw from an empty deck. At the 120-turn limit, the higher life total wins and equal life totals result in a draw.
+- **Build your shards.** Once per turn, you can attach a card from your hand face-down as a shard. A faction card with a printed cost of six requires two attached shards of its faction. Any ready shards can pay the cost. Unbound cards have no faction requirement.
+- **Fight for the board.** Creatures and Champions attack. Spells resolve immediately, Relics and Locations stay in play, and Reactions give the defender a chance to respond after attackers are declared. Once Reactions are finished, the defender assigns blockers.
+- **Read the keywords.** Swift lets a creature attack the turn it arrives. Soar restricts which creatures can block it. Pierce sends excess combat damage through to the defending hero, and Lifebond restores life when its source deals damage.
 
-</h6>
+### Fancy and Procedural
 
-***
+**Fancy** is the startup mode. It includes an illustrated menu and arena, shared generated card art, animated particles and combat effects, a looping soundtrack, and sound effects. Press **F10** on any screen to switch to silent **Procedural** mode with the original geometric art, or back to Fancy. The toggle works during a match and while editing a deck.
 
-<!-- ===================================================== [HORIZONTAL MENU] -->
+![Fancy game board with opposing hero bars, a creature on the battlefield, cards in hand, and the turn log](docs/media/aetherfall-board.png)
 
-<!-- [TABLE OF CONTENTS] =======================================================
-* The Table of Contents
----------------------------------------------------------------------------- -->
+<details>
+<summary>Watch the animated match preview</summary>
 
-| CONTENTS                                    |
-|---------------------------------------------|
-| [About Aetherfall](#about-aetherfall)       |
-| [How it works](#how-it-works)               |
-| [Getting started](#getting-started)         |
-| [Installing](#installing)                   |
-| [Usage](#usage)                             |
-| [Repository layout](#repository-layout)     |
-| [Documentation](#documentation)             |
-| [Built with](#built-with)                   |
-| [License](#license)                         |
+A short, silent AI-vs-AI capture showing cards entering play, combat effects, and the turn log recording the exchange.
 
-***
+![Animated Aetherfall match with cards moving into play and combat effects appearing on the board](docs/media/aetherfall-match.gif)
 
-<!-- =================================================== [TABLE OF CONTENTS] -->
+</details>
 
-<!-- [ABOUT] ===================================================================
-* About Aetherfall
-* Setting and factions
-* Features
----------------------------------------------------------------------------- -->
+## Play from source
 
-## About Aetherfall
+Install the **.NET 11 SDK**, then run these commands from the repository root, where `CardGame.slnx` lives. The client uses MonoGame DesktopGL and builds with C# 15.
 
-Aetherfall is an original collectible card game for two players, built with
-MonoGame (DesktopGL), .NET 11 and C# 15. Play against a heuristic AI, build
-40-card decks from a 250-card launch set, and watch AI-vs-AI matches.
-
-The moon, Hollowmoon, has fallen and shattered the world of Aetherfall. Five
-factions fight over its shards:
-
-| Faction     | Identity                                |
-|-------------|-----------------------------------------|
-| Cinderborn  | Fire, burn and speed (aggro)            |
-| Tidecallers | Bounce, freeze and card draw (control)  |
-| Thornwild   | Ramp, giants and healing                |
-| Gravesong   | Drain, death triggers and reanimation   |
-| Sunforged   | Healing, wide boards and auras          |
-| Unbound     | Neutral cards playable in any deck      |
-
-### Features
-
-* **250-card launch set** — Five factions plus Unbound neutrals, stored as embedded JSON data.
-* **Ability DSL** — Triggered, activated and static abilities are written in a compact text format (for example `OnPlay: Damage(3)@Enemy`). Card rules text is generated from it, so text always matches behaviour.
-* **Deck builder** — Build and save custom 40-card decks.
-* **Heuristic AI** — Play the computer, or watch AI-vs-AI matches.
-* **Deterministic engine** — Seedable (`Game` + `Rng`) with no UI dependency, so matches can be simulated and tested.
-
-<!-- =============================================================== [ABOUT] -->
-
-<!-- [HOW IT WORKS] ============================================================
-* How it works
-  A high-level overview of the rules.
-============================================================================= -->
-
-## How it works
-
-* 20 life. Decks are 40 cards with at most 3 copies of any card. Opening hand of 5 with one mulligan (redraw 4).
-* **Resource system:** once per turn, attach a card from your hand face-down as a *shard*. A card costing N needs N ready shards, plus one shard of its own faction per 3 cost (Unbound cards need none).
-* **Card types:** Creature, Spell, Relic (up to 4), Location (one), Champion (one), Reaction (cast when you are attacked).
-* **Combat:** attackers are declared, the defender may cast Reactions, then assigns blockers. Summoning sickness applies unless a creature has Swift.
-* **Keywords:** Swift, Soar, Skyguard, Pierce, Lifebond, Veil, Venom, Regrow, Plated, Quick, Fury, Shade, plus the numeric Overload.
-* You lose at 0 life or when you must draw from an empty deck. A 120-turn cap decides by life total.
-
-<!-- ========================================================= [HOW IT WORKS] -->
-
-<!-- [GETTING STARTED] =========================================================
-* Before you begin
-* Requirements
-============================================================================ -->
-
-## Getting started
-
-Clone the repository, install the .NET 11 SDK, then build, run and test from the
-repository root (the folder containing `CardGame.slnx`).
-
-### Before you begin
-
-All commands below are run from the repository root. Build settings (`net11.0`,
-C# 15, version 0.0.1) are set in `Directory.Build.props`.
-
-### Requirements
-
-| Requirement | Minimum version | Notes                                              |
-|-------------|-----------------|----------------------------------------------------|
-| .NET SDK    | 11              | Builds and runs the game and the tests             |
-| C#          | 15              | Set via `LangVersion` in `Directory.Build.props`   |
-
-<!-- ================================================== [GETTING STARTED] -->
-
-<!-- [INSTALLING] ==============================================================
-* Installing
-============================================================================= -->
-
-## Installing
-
-There is no installer yet. Build from source:
-
-```
+```sh
 dotnet build CardGame.slnx
-```
-
-<!-- ========================================================== [INSTALLING] -->
-
-<!-- [USAGE] ===================================================================
-* Usage
-============================================================================= -->
-
-## Usage
-
-```
 dotnet run --project src/CardGame.Game
-dotnet test tests/CardGame.Tests
 ```
 
-`dotnet run --project src/CardGame.Game -- --shots <dir>` renders the main
-screens and a demo AI-vs-AI match to PNG files and exits (used as a smoke test).
+Choose **Play vs AI**, select your deck and an opponent deck, then choose **Start Match**. The in-game **How to Play** screen covers the full turn sequence.
 
 ### Controls
 
-Left-click plays a card, selects an attacker or picks a target. Right-click
-attaches a shard (hand), uses an ability (board) or cancels. Cards can be
-dragged from hand. Hover any card to zoom. Space ends the turn, Enter attacks or
-confirms, Esc pauses or cancels.
+| Input | Action |
+| --- | --- |
+| **Left-click** | Play a card, select an attacker or blocker, or choose a target. |
+| **Right-click** | Attach a hand card as a shard, activate an ability on a battlefield creature, or cancel a selection. |
+| **Drag a hand card** | Drop it on the board to play it or on your hero bar to attach it as a shard. |
+| **Hover a card** | Inspect a larger view and its rules. |
+| **Space** | End the turn or pass during a Reaction window. |
+| **Enter** | Confirm the current action, such as an attack or block. |
+| **Esc** | Cancel targeting or open the pause menu during a match. |
+| **F10** | Switch between Fancy and Procedural. |
 
-### Saved decks
+## Development
 
-Custom decks are saved as JSON in `%AppData%\Aetherfall\Decks`.
+| Path | Contents |
+| --- | --- |
+| [`Directory.Build.props`](Directory.Build.props) | Shared runtime, language, and version settings. |
+| [`src/CardGame.Core`](src/CardGame.Core) | Deterministic rules engine, card data, ability parser, AI, and match simulator. |
+| [`src/CardGame.Game`](src/CardGame.Game) | MonoGame client, screens, rendering, and bundled presentation assets. |
+| [`tests/CardGame.Tests`](tests/CardGame.Tests) | xUnit tests for rules, keywords, card data, versioning, and seeded simulations. |
 
-### Known limitations
-
-* Art is procedural placeholder art; there is no sound.
-* The AI is greedy with no lookahead; deck balance is rough (Cinderborn is currently weakest).
-* The built-in pixel font is ASCII-only.
-
-<!-- =============================================================== [USAGE] -->
-
-## Repository layout
-
-```
-CardGame.slnx          solution
-Directory.Build.props  shared build settings (net11.0, C# 15, version 0.0.1)
-src/CardGame.Core      rules engine, card model, ability DSL, 250-card data (embedded JSON), AI, simulator
-src/CardGame.Game      MonoGame client (assembly "Aetherfall")
-tests/CardGame.Tests   xUnit tests
-docs/                  changelog, roadmap, FAQ, development and support docs
+```sh
+dotnet test CardGame.slnx
+dotnet run --project src/CardGame.Game -- --shots ./screenshots
 ```
 
-See also [src/README.md](src/README.md). The test suite covers core rules and
-every keyword, validation of the card set (250 unique cards, valid references,
-every effect implemented), and seeded AI-vs-AI simulations.
+The second command visits the main screens, runs a seeded AI-vs-AI demo, and writes PNG captures into `./screenshots` before exiting. Aetherfall is in alpha and deck balance is still being tuned.
 
-<!-- [DOCUMENTATION] ===========================================================
-* Documentation
-============================================================================ -->
+See the [changelog](docs/CHANGELOG.md), [source guide](src/README.md), [development guide](docs/dev/DEVELOPMENT.md), and [support information](docs/SUPPORT.md).
 
-## Documentation
+## License and credits
 
-See the [changelog](docs/CHANGELOG.md), [roadmap](docs/ROADMAP.md) and
-[development guide](docs/dev/DEVELOPMENT.md).
-
-<!-- ======================================================= [DOCUMENTATION] -->
-
-## Built with
-
-* [MonoGame](https://monogame.net) (DesktopGL) - Game framework for the client.
-* [.NET 11](https://dotnet.microsoft.com) / C# 15 - Language and runtime.
-* [xUnit](https://xunit.net) - Test framework.
-
-<!-- [LICENSE] =================================================================
-* License
-============================================================================= -->
-
-## License
-
-Copyright &copy; 2026 [Shovelchick Games](https://github.com/APrettyCoolProgram)  
-Distributed under the [Apache 2.0 License](LICENSE)  
-
-<!-- ============================================================= [LICENSE] -->
-
-***
-
-<!-- [HORIZONTAL MENU] =========================================================
-* Horizontal menu (bottom)
----------------------------------------------------------------------------- -->
-
-<h6 align="center">
-
-  [FAQ](docs/FAQ.md)&nbsp;&bull;&nbsp;[DEVELOPMENT](docs/dev/DEVELOPMENT.md)&nbsp;&bull;&nbsp;[API](docs/api/README.md)&nbsp;&bull;&nbsp;[SUPPORT](docs/SUPPORT.md)&nbsp;&bull;&nbsp;[NOTICES](docs/NOTICES.md)
-
-</h6>
-
-<!-- ===================================================== [HORIZONTAL MENU] -->
+Copyright © 2026 Shovelchick Games. Aetherfall is distributed under the [Apache 2.0 License](LICENSE). See the [third-party notices](docs/NOTICES.md) and the [Fancy artwork credits and generation prompts](src/CardGame.Game/Content/Fancy/ART.md).
