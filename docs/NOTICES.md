@@ -8,7 +8,7 @@
 
 </div>
 
-Nothing to see here.
+The Fancy interface uses bitmap glyphs derived from Inter Medium, copyright 2016 The Inter Project Authors. [SIL Open Font License](../src/CardGame.Game/Content/Fancy/Inter-OFL.txt)
 
 ***
 

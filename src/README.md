@@ -60,6 +60,6 @@ The suite covers core rules and every keyword, validation of the card set (250 u
 
 ## Known limitations
 
-- Art is procedural placeholder art; there is no sound.
+- Fancy mode uses shared card illustrations and includes music and sound effects. Press F10 to switch to silent Procedural mode.
 - The AI is greedy with no lookahead; deck balance is rough (Cinderborn is currently weakest).
 - The built-in pixel font is ASCII-only.
