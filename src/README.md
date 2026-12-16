@@ -1,6 +1,6 @@
 # Aetherfall
 
-Version 0.0.1. An original collectible card game for two players, built with MonoGame (DesktopGL), .NET 11 and C# 15.
+Version 0.0.2. An original collectible card game for two players, built with MonoGame (DesktopGL), .NET 11 and C# 15.
 Play against a heuristic AI, build 40-card decks from a 250-card launch set, and watch AI-vs-AI matches.
 
 ## Setting

@@ -7,7 +7,7 @@
 ---------------------------------------------------------------------------- -->
 
 > [!WARNING]
-> Aetherfall is at version 0.0.1 and in early development. Art is placeholder, there is no sound, and deck balance is rough.
+> Aetherfall is at version 0.0.2 and in early development. Art is placeholder, there is no sound, and deck balance is rough.
 
 <!--
 This divider separates the this section from the rest of the README. If you are
@@ -28,7 +28,7 @@ not using the this section, comment this divider out.
 
   <h1>Aetherfall</h1>
 
-  ![RELEASE](https://img.shields.io/badge/Version-0.0.1-teal)&nbsp;
+  ![RELEASE](https://img.shields.io/badge/Version-0.0.2-teal)&nbsp;
   ![STAGE](https://img.shields.io/badge/Stage-ALPHA-red)&nbsp;
   ![LICENSE](https://img.shields.io/badge/License-Apache%202.0-blue)&nbsp;
   ![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey)&nbsp;
@@ -139,7 +139,7 @@ repository root (the folder containing `CardGame.slnx`).
 ### Before you begin
 
 All commands below are run from the repository root. Build settings (`net11.0`,
-C# 15, version 0.0.1) are set in `Directory.Build.props`.
+C# 15, version 0.0.2) are set in `Directory.Build.props`.
 
 ### Requirements
 
@@ -201,7 +201,7 @@ Custom decks are saved as JSON in `%AppData%\Aetherfall\Decks`.
 
 ```
 CardGame.slnx          solution
-Directory.Build.props  shared build settings (net11.0, C# 15, version 0.0.1)
+Directory.Build.props  shared build settings (net11.0, C# 15, version 0.0.2)
 src/CardGame.Core      rules engine, card model, ability DSL, 250-card data (embedded JSON), AI, simulator
 src/CardGame.Game      MonoGame client (assembly "Aetherfall")
 tests/CardGame.Tests   xUnit tests
