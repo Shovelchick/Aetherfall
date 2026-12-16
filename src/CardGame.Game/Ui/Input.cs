@@ -60,6 +60,12 @@ public sealed class Button
 
     public void Draw(Aetherfall.Client.Gfx.Gx d, int dot = 2)
     {
+        if (d.IsFancy)
+        {
+            d.Fancy.DrawButton(Rect, Label, Accent, Enabled, Hover, dot);
+            return;
+        }
+
         var accent = Accent ?? new Color(120, 100, 200);
         var fill = !Enabled ? new Color(30, 30, 40) : Hover ? Color.Lerp(accent, Color.White, 0.2f) * 0.55f : accent * 0.35f;
         d.Panel(Rect, fill, Enabled ? accent : new Color(60, 60, 70), 4);

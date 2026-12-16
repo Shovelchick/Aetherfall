@@ -20,5 +20,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\CardGame.Core\CardGame.Core.csproj" />
+    <None Update="Content/Fancy/*.png;Content/Fancy/type.adv;Content/Fancy/Inter-OFL.txt"
+          CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

@@ -66,6 +66,8 @@ public static class CardArt
     /// <summary>Draws the art box for a card definition into <paramref name="r"/>.</summary>
     public static void Paint(Gx d, CardDef def, Rectangle r)
     {
+        if (d.IsFancy && d.Fancy.PaintCard(def, r, Hash(def.Id))) return;
+
         var fc = Gx.FactionColor(def.Faction);
         var dark = Gx.FactionDark(def.Faction);
         var rnd = new Seeded(Hash(def.Id));

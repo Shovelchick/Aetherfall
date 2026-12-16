@@ -4,8 +4,8 @@ using Microsoft.Xna.Framework.Graphics;
 
 namespace Aetherfall.Client.Gfx;
 
-/// <summary>Shared graphics resources and 2D primitives built from a handful of generated textures.</summary>
-public sealed class Gx
+/// <summary>Owns the shared drawing resources and provides primitives for both presentation modes.</summary>
+public sealed class Gx : IDisposable
 {
     public GraphicsDevice Device { get; }
     public SpriteBatch Sb { get; }
@@ -16,6 +16,12 @@ public sealed class Gx
     public Texture2D Triangle { get; }
     public Texture2D Diamond { get; }
     public Texture2D Glow { get; }
+    internal FancyVisual Fancy { get; }
+    internal bool IsFancy
+    {
+        get => Font.UseSmooth;
+        set => Font.UseSmooth = value;
+    }
 
     public Gx(GraphicsDevice device)
     {
@@ -28,6 +34,21 @@ public sealed class Gx
         Triangle = Make(128, (x, y) => { float yy = (y + 1) / 2f; return Smooth(yy - MathF.Abs(x), 0.04f); });
         Diamond = Make(128, (x, y) => Smooth(1f - (MathF.Abs(x) + MathF.Abs(y)), 0.04f));
         Glow = Make(128, (x, y) => { float r = MathF.Sqrt(x * x + y * y); float a = MathF.Max(0, 1 - r); return a * a; });
+        Fancy = new FancyVisual(this);
+    }
+
+    /// <summary>Releases the drawing resources owned by the renderer.</summary>
+    void IDisposable.Dispose()
+    {
+        Fancy.Dispose();
+        Font.Dispose();
+        Glow.Dispose();
+        Diamond.Dispose();
+        Triangle.Dispose();
+        Ring.Dispose();
+        Circle.Dispose();
+        Pixel.Dispose();
+        Sb.Dispose();
     }
 
     private static float Smooth(float v, float edge) => Math.Clamp(v / edge, 0f, 1f);

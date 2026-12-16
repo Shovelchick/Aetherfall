@@ -9,7 +9,8 @@ public static class DeckStats
     /// <summary>Draws a mana-curve histogram (costs 0..7+) and type counts for a deck.</summary>
     public static void Draw(Gx d, CardDatabase db, DeckList deck, Rectangle r)
     {
-        d.Panel(r, new Color(0, 0, 0, 90), new Color(70, 70, 100), 3);
+        if (d.IsFancy) d.Fancy.Panel(r, fill: new Color(10, 18, 25));
+        else d.Panel(r, new Color(0, 0, 0, 90), new Color(70, 70, 100), 3);
         var counts = new int[8];
         var types = new Dictionary<CardType, int>();
         var factions = new Dictionary<Faction, int>();
@@ -27,7 +28,7 @@ public static class DeckStats
         {
             int h = (int)(chartH * counts[i] / (float)max);
             var bar = new Rectangle(r.X + 10 + i * bw + 3, r.Y + 8 + chartH - h, bw - 6, h);
-            d.Rect(bar, new Color(130, 110, 220));
+            d.Rect(bar, d.IsFancy ? FancyVisual.Teal * 0.75f : new Color(130, 110, 220));
             d.TextC(counts[i] > 0 ? counts[i].ToString() : "", new Rectangle(bar.X, bar.Y - 12, bar.Width, 12), Gx.Ink, 1);
             d.TextC(i == 7 ? "7+" : i.ToString(), new Rectangle(bar.X, r.Y + 10 + chartH, bar.Width, 12), Gx.Dim, 1);
         }
